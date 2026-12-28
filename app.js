@@ -70,7 +70,7 @@ function controls() {
     $(key).disabled = busy;
   $("pin").disabled = busy || !ready;
   $("undo").disabled = busy || !online || !undo.length;
-  $("back").disabled = busy || !previous;
+  $("back").disabled = busy || !ready || !online || !trail().length;
   $("next").disabled = busy || !online || !selection.length;
 }
 function connection(value) {
@@ -308,7 +308,7 @@ async function startRound(s) {
     );
   }
   await show(
-    (stats[seat]?.key && nextKey(keys, stats[seat].key, votes)) ||
+    stats[seat]?.resume || (stats[seat]?.key && nextKey(keys, stats[seat].key, votes)) ||
       keys.find((k) => !votes[k]) ||
       keys.find((k) => votes[k] === "later") ||
       keys[0],
@@ -344,7 +344,7 @@ async function show(key) {
   const ticket = ++renderId;
   ready = false;
   controls();
-  if (active && active !== key) previous = active;
+  
   active = key;
   $("picker").value = key;
   choice();
@@ -389,7 +389,8 @@ $("picker").onchange = () => {
   $("tools").close();
   show($("picker").value);
 };
-$("back").onclick = () => show(previous);
+function trail(){const s=stats[seat];if(!keys)return [];return (s?.trail??[...keys.filter(k=>k!==s?.key),s?.key]).filter(k=>votes[k])}
+$("back").onclick = () => {const key=trail().at(-1);if(key)vote("unset",{key,back:true})};
 $("retry").onclick = () => {
   warn();
   cache.delete(active);
@@ -433,15 +434,16 @@ async function vote(value, item) {
   const rev = (stats[seat]?.rev || 0) + 1;
   const row = clean({ ...votes, [key]: value });
   const n = keys.filter((k) => ["yes", "no"].includes(row[k])).length;
+  const historyKeys=trail().filter(k=>k!==key);if(value!=="unset")historyKeys.push(key);
   const target = prefix() + "votes/" + seat;
   try {
     await db.write({
       [demo ? target : target + "/" + key]: demo ? row : value,
-      [prefix() + "stats/" + seat]: { key, n, rev },
+      [prefix() + "stats/" + seat]: { key, n, rev, trail:historyKeys, resume:item?key:null },
     });
     if (session !== generation) return;
     status(savedText());
-    if (item) undo.pop();
+    if(item?.back)undo=undo.filter(x=>x.key!==key);else if (item) undo.pop();
     else undo.push({ key, before });
     await show(item ? key : nextKey(keys, key, row));
   } catch (e) {
@@ -1091,3 +1093,4 @@ $("winnerZip").onclick = () =>
     false,
     board().winners.map((x) => x.key),
   );
+

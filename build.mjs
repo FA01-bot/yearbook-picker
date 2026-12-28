@@ -8,7 +8,7 @@ let html = read("index.html")
     () => "<style>" + read("style.css") + "</style>",
   )
   .replace(
-    /<script src="jszip.min.js"><\/script>\s*<script type="module" src="app.js"><\/script>/,
+    /<script src="jszip.min.js"><\/script>\s*<script type="module" src="app.js[^"]*"><\/script>/,
     () =>
       "<script>" +
       read("jszip.min.js") +
@@ -18,3 +18,4 @@ let html = read("index.html")
       "</script>",
   );
 writeFileSync("yearbook-demo.html", html);
+

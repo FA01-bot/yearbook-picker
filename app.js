@@ -6,7 +6,7 @@ import {
   localStore,
   shortlist,
   nextKey,
-} from "./store.js";
+} from "./store.js?v=5";
 const $ = (name) => document.getElementById(name);
 const status = (text) => ($("status").textContent = text);
 function warn(text = "") {
@@ -822,3 +822,4 @@ $("restore").onchange = async () => {
     for (const k of ["begin", "restore"]) $(k).disabled = false;
   }
 };
+

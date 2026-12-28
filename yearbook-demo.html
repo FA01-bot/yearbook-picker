@@ -355,15 +355,17 @@ header {
   }
 }
 
-#login{max-width:490px;padding:12px 0 24px}
-#username{flex:1;min-width:100px;height:54px;font-size:18px;background:var(--surface);color:var(--fg)}
-#begin{height:54px;padding:0 22px;font-weight:700}
+#login{max-width:520px}
+#begin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,16px);border:0;padding:0;margin:0;min-width:0}
+#setup #begin button{margin:0;min-height:clamp(64px,9vw,84px);font-size:clamp(24px,4vw,34px);font-weight:700;border:0;border-radius:14px;font-variant-numeric:tabular-nums}
+#begin button:hover{filter:brightness(1.12)}
+#begin button:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 .edition{font-size:14px;letter-spacing:.14em;font-weight:650}
 #totals{font-size:14px;margin:2px auto 10px;color:var(--muted)}
-#login label{font-weight:650}
+
 #setup{margin-top:4vh}
 #permit{width:min(340px,100%)}
-@media(max-width:480px){#begin{padding:0 13px}#setup{margin-top:16px}#title{font-size:18px}}
+@media(max-width:480px){#setup{margin-top:16px}#title{font-size:18px}}
 
 header strong{margin-right:auto}
 #status:empty{display:none}
@@ -375,8 +377,24 @@ header strong{margin-right:auto}
 #tools summary{min-height:32px}
 #tools #permit{margin:6px 4px 6px 0}
 #viewer{margin-top:12px}
-#login{padding-bottom:0}
+
 @media(max-width:480px){header strong small{font-size:12px}#status:not(:empty){order:4;flex-basis:100%}}
+
+#compare{display:flex;align-items:center;gap:12px;margin:10px 0 14px}
+#compare>div{flex:1;min-width:0}
+#compare #caption{margin:0;color:var(--fg);font-weight:600}
+#hint{display:block;font-size:13px;line-height:1.45}
+#pin{flex:none}
+#pin[aria-pressed=true]{background:var(--accent);border-color:var(--green)}
+#stage:has(#reference:not([hidden])){position:relative}
+#stage:has(#reference:not([hidden]))::before,#stage:has(#reference:not([hidden]))::after{
+ position:absolute;top:6px;left:6px;padding:3px 9px;color:#fff;background:#243530db;
+ font-size:12px;line-height:1.5;border-radius:6px;pointer-events:none;content:"參考圖"}
+#stage:has(#reference:not([hidden]))::after{content:"目前投票";left:calc(50% + 11px);background:#10634eed}
+@media(max-width:600px){
+ #stage:has(#reference:not([hidden]))::after{top:calc(50% + 11px);left:6px}
+ #compare{gap:8px}
+}
 </style>
   <main>
     <header>
@@ -388,10 +406,13 @@ header strong{margin-right:auto}
     <section id="setup" hidden>
       <div class="edition">畢業紀念冊　／　215 張版型</div>
       <h1>一起挑出<br>最喜歡的那一頁。</h1>
-      <p id="intro"></p>
+      <p id="intro">點選自己的號碼，從上次的位置繼續。</p>
       <form id="login">
-        <label for="username">使用者名稱</label>
-        <div class="row"><input id="username" name="user" placeholder="輸入名稱" autocomplete="off" inputmode="numeric" maxlength="24" required><button id="begin" class="primary">開始選圖 →</button></div>
+        <fieldset id="begin" aria-labelledby="intro">
+          <button class="primary" type="submit" value="19">19</button>
+          <button class="primary" type="submit" value="18">18</button>
+          <button class="primary" type="submit" value="2">2</button>
+        </fieldset>
       </form>
     </section>
     <div id="room" hidden>
@@ -435,7 +456,11 @@ header strong{margin-right:auto}
             alt="目前版型"
           />
         </div>
-        <div id="caption"></div>
+        <div id="compare">
+          <div><div id="caption" aria-live="polite"></div>
+          <small id="hint">固定這張作為參考，換圖後就能一起看。</small></div>
+          <button id="pin" aria-pressed="false" aria-describedby="hint">固定比較</button>
+        </div>
         <div id="actions">
           <button data-v="no">← 淘汰</button
           ><button data-v="later">稍後再看</button
@@ -490,7 +515,7 @@ header strong{margin-right:auto}
         </details>
         <div class="row">
           <select id="picker" aria-label="跳至版型"></select
-          ><span id="choice"></span><button id="pin">固定比較</button>
+          ><span id="choice"></span>
         </div>
       </div>
     </dialog>
@@ -1119,15 +1144,13 @@ $("take").onchange = async () => {
 function setup() {
   $("setup").hidden = false;
   $("device").hidden = embedded;
-  $("intro").textContent="輸入名稱，從上次的位置繼續。";
   status("");
-  $("username").focus();
 }
 $("login").onsubmit = async (e) => {
   e.preventDefault();
+  if (!e.submitter || $("begin").disabled) return;
   warn();
-  const user = $("username").value.trim();
-  if (!user) return warn("請輸入使用者名稱");
+  const user = e.submitter.value;
   const token = embedded
     ? ""
     : $("permit").value.trim() || sessionStorage.getItem("picker:v5:access");
@@ -1231,6 +1254,7 @@ async function startRound(s) {
   controls();
   $("reference").hidden = $("results").hidden = true;
   $("pin").textContent = "固定比較";
+  $("pin").setAttribute("aria-pressed","false");
   $("title").textContent =
     "第 " + s.round + " 輪 · " + (demo ? seat.toUpperCase() + " 席" : db.user);
   $("picker").replaceChildren(
@@ -1332,17 +1356,23 @@ async function show(key) {
   }
 }
 function caption() {
+  const comparing = pinned && pinned !== active;
+  $("reference").hidden = !comparing;
   $("caption").textContent =
-    (pinned ? "固定 " + names[pinned] + " ｜ " : "") +
-    "目前投票 " +
-    names[active];
+    (comparing ? "參考圖 " + names[pinned] + " ｜ " : "") +
+    "目前投票 " + names[active];
+  $("hint").textContent = !pinned
+    ? "固定這張作為參考，換圖後就能一起看。"
+    : comparing
+      ? "只對標示「目前投票」的圖片投票。"
+      : "已固定。投票後自動換圖，也可從「•••」挑另一張。";
 }
 $("pin").onclick = () => {
-  $("tools").close();
   pinned = pinned ? null : active;
-  $("reference").hidden = !pinned;
-  $("reference").src = $("photo").src;
+  if (pinned) $("reference").src = $("photo").src;
+  else $("reference").removeAttribute("src");
   $("pin").textContent = pinned ? "解除固定" : "固定比較";
+  $("pin").setAttribute("aria-pressed", String(!!pinned));
   caption();
 };
 $("picker").onchange = () => { $("tools").close();show($("picker").value); };

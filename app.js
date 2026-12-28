@@ -153,15 +153,13 @@ $("take").onchange = async () => {
 function setup() {
   $("setup").hidden = false;
   $("device").hidden = embedded;
-  $("intro").textContent="輸入名稱，從上次的位置繼續。";
   status("");
-  $("username").focus();
 }
 $("login").onsubmit = async (e) => {
   e.preventDefault();
+  if (!e.submitter || $("begin").disabled) return;
   warn();
-  const user = $("username").value.trim();
-  if (!user) return warn("請輸入使用者名稱");
+  const user = e.submitter.value;
   const token = embedded
     ? ""
     : $("permit").value.trim() || sessionStorage.getItem("picker:v5:access");
@@ -265,6 +263,7 @@ async function startRound(s) {
   controls();
   $("reference").hidden = $("results").hidden = true;
   $("pin").textContent = "固定比較";
+  $("pin").setAttribute("aria-pressed","false");
   $("title").textContent =
     "第 " + s.round + " 輪 · " + (demo ? seat.toUpperCase() + " 席" : db.user);
   $("picker").replaceChildren(
@@ -366,17 +365,23 @@ async function show(key) {
   }
 }
 function caption() {
+  const comparing = pinned && pinned !== active;
+  $("reference").hidden = !comparing;
   $("caption").textContent =
-    (pinned ? "固定 " + names[pinned] + " ｜ " : "") +
-    "目前投票 " +
-    names[active];
+    (comparing ? "參考圖 " + names[pinned] + " ｜ " : "") +
+    "目前投票 " + names[active];
+  $("hint").textContent = !pinned
+    ? "固定這張作為參考，換圖後就能一起看。"
+    : comparing
+      ? "只對標示「目前投票」的圖片投票。"
+      : "已固定。投票後自動換圖，也可從「•••」挑另一張。";
 }
 $("pin").onclick = () => {
-  $("tools").close();
   pinned = pinned ? null : active;
-  $("reference").hidden = !pinned;
-  $("reference").src = $("photo").src;
+  if (pinned) $("reference").src = $("photo").src;
+  else $("reference").removeAttribute("src");
   $("pin").textContent = pinned ? "解除固定" : "固定比較";
+  $("pin").setAttribute("aria-pressed", String(!!pinned));
   caption();
 };
 $("picker").onchange = () => { $("tools").close();show($("picker").value); };

@@ -349,15 +349,17 @@ header {
   }
 }
 
-#login{max-width:490px;padding:12px 0 24px}
-#username{flex:1;min-width:100px;height:54px;font-size:18px;background:var(--surface);color:var(--fg)}
-#begin{height:54px;padding:0 22px;font-weight:700}
+#login{max-width:520px}
+#begin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,16px);border:0;padding:0;margin:0;min-width:0}
+#setup #begin button{margin:0;min-height:clamp(64px,9vw,84px);font-size:clamp(24px,4vw,34px);font-weight:700;border:0;border-radius:14px;font-variant-numeric:tabular-nums}
+#begin button:hover{filter:brightness(1.12)}
+#begin button:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 .edition{font-size:14px;letter-spacing:.14em;font-weight:650}
 #totals{font-size:14px;margin:2px auto 10px;color:var(--muted)}
-#login label{font-weight:650}
+
 #setup{margin-top:4vh}
 #permit{width:min(340px,100%)}
-@media(max-width:480px){#begin{padding:0 13px}#setup{margin-top:16px}#title{font-size:18px}}
+@media(max-width:480px){#setup{margin-top:16px}#title{font-size:18px}}
 
 header strong{margin-right:auto}
 #status:empty{display:none}
@@ -369,5 +371,21 @@ header strong{margin-right:auto}
 #tools summary{min-height:32px}
 #tools #permit{margin:6px 4px 6px 0}
 #viewer{margin-top:12px}
-#login{padding-bottom:0}
+
 @media(max-width:480px){header strong small{font-size:12px}#status:not(:empty){order:4;flex-basis:100%}}
+
+#compare{display:flex;align-items:center;gap:12px;margin:10px 0 14px}
+#compare>div{flex:1;min-width:0}
+#compare #caption{margin:0;color:var(--fg);font-weight:600}
+#hint{display:block;font-size:13px;line-height:1.45}
+#pin{flex:none}
+#pin[aria-pressed=true]{background:var(--accent);border-color:var(--green)}
+#stage:has(#reference:not([hidden])){position:relative}
+#stage:has(#reference:not([hidden]))::before,#stage:has(#reference:not([hidden]))::after{
+ position:absolute;top:6px;left:6px;padding:3px 9px;color:#fff;background:#243530db;
+ font-size:12px;line-height:1.5;border-radius:6px;pointer-events:none;content:"參考圖"}
+#stage:has(#reference:not([hidden]))::after{content:"目前投票";left:calc(50% + 11px);background:#10634eed}
+@media(max-width:600px){
+ #stage:has(#reference:not([hidden]))::after{top:calc(50% + 11px);left:6px}
+ #compare{gap:8px}
+}

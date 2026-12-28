@@ -8,7 +8,21 @@ import {
   nextKey,
 } from "./store.js?v=5";
 const $ = (name) => document.getElementById(name);
-const status = (text) => ($("status").textContent = text);
+function status(text) {
+  $("status").textContent = text === "已存本機" ? "" : text;
+}
+function showTools(){
+  $("setupTools").hidden=$("setup").hidden;
+  $("roomTools").hidden=$("room").hidden;
+  $("tools").showModal();
+}
+$("more").onclick=showTools;
+$("done").onclick=()=>$("tools").close();
+$("tools").addEventListener("close",()=>{$("gallery").open=false});
+for(const key of ["bundle","restore","take"]){
+ $(key).addEventListener("change",()=>{if($(key).files.length)$("tools").close()});
+}
+
 function warn(text = "") {
   $("error").hidden = !text;
   $("error").textContent = text;
@@ -139,15 +153,8 @@ $("take").onchange = async () => {
 function setup() {
   $("setup").hidden = false;
   $("device").hidden = embedded;
-  $("intro").textContent =
-    deviceLocal && (embedded || !sessionStorage.getItem("picker:v5:access"))
-      ? "輸入名稱，從上次的位置繼續。進度只保存在這台裝置。"
-      : "輸入名稱，從上次的位置繼續。";
-  status(
-    deviceLocal && (embedded || !sessionStorage.getItem("picker:v5:access"))
-      ? "本機版"
-      : "三人選圖",
-  );
+  $("intro").textContent="輸入名稱，從上次的位置繼續。";
+  status("");
   $("username").focus();
 }
 $("login").onsubmit = async (e) => {
@@ -159,9 +166,10 @@ $("login").onsubmit = async (e) => {
     ? ""
     : $("permit").value.trim() || sessionStorage.getItem("picker:v5:access");
   if (!deviceLocal && !token) {
+    showTools();
     $("install").open = true;
 
-    return warn("首次使用請載入私人版型包，或展開下方的 GitHub 同步授權。");
+    return warn("首次使用請載入私人版型包，或在更多選項中設定同步授權。");
   }
   $("begin").disabled = true;
   status("讀取進度…");
@@ -186,6 +194,7 @@ $("login").onsubmit = async (e) => {
 };
 $("leave").onclick = async () => {
   if (busy || exporting) return;
+  $("tools").close();
   try {
     await db.flush?.();
     location.reload();
@@ -247,6 +256,7 @@ async function startRound(s) {
   selection = [];
   resultVersion = "";
   $("zoom").close();
+  $("tools").close();
   $("backup").hidden = true;
   votes = {};
   stats = {};
@@ -362,13 +372,14 @@ function caption() {
     names[active];
 }
 $("pin").onclick = () => {
+  $("tools").close();
   pinned = pinned ? null : active;
   $("reference").hidden = !pinned;
   $("reference").src = $("photo").src;
   $("pin").textContent = pinned ? "解除固定" : "固定比較";
   caption();
 };
-$("picker").onchange = () => show($("picker").value);
+$("picker").onchange = () => { $("tools").close();show($("picker").value); };
 $("back").onclick = () => show(previous);
 $("retry").onclick = () => {
   warn();
@@ -388,6 +399,7 @@ function clean(v) {
   );
 }
 $("undo").onclick = () => {
+  $("tools").close();
   const item = undo.at(-1);
   if (item) vote(item.before, item);
 };
@@ -434,7 +446,7 @@ $("actions").onclick = (e) => vote(e.target.dataset.v);
 document.onkeydown = (e) => {
   if (
     !state ||
-    $("zoom").open ||
+    $("tools").open || $("zoom").open ||
     e.target.matches("select,input,textarea") ||
     e.repeat ||
     e.altKey ||
@@ -681,6 +693,7 @@ function gallery() {
     ...list.map((k) => {
       const b = button(names[k] + " · " + (labels[votes[k]] || "待選"), () => {
         if (!busy) {
+          $("tools").close();
           $("gallery").open = false;
           show(k);
         }

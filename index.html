@@ -4,12 +4,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <title>拾頁 · 畢冊選圖室</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=51" />
   <main>
     <header>
       <strong>拾頁 <small>／ 畢冊選圖室</small></strong
-      ><span id="status" role="status">準備中</span
-      ><button id="theme" aria-label="切換亮暗模式">◐ 色調</button>
+      ><span id="status" role="status"></span
+      ><button id="theme" aria-label="切換亮暗模式">◐ 色調</button><button type="button" id="more" aria-label="更多選項" aria-haspopup="dialog" title="更多選項">•••</button>
     </header>
     <p id="error" role="alert" hidden></p>
     <section id="setup" hidden>
@@ -20,23 +20,11 @@
         <label for="username">使用者名稱</label>
         <div class="row"><input id="username" name="user" placeholder="輸入名稱" autocomplete="off" inputmode="numeric" maxlength="24" required><button id="begin" class="primary">開始選圖 →</button></div>
       </form>
-      <details id="install"><summary>載入本機版型包</summary>
-      <p>第一次在這台裝置使用時，選擇私人版型 ZIP。進度存在這個瀏覽器，可匯出選票交給同學彙整。</p>
-      <input type="file" id="bundle" accept=".zip" aria-label="載入版型包"></details>
-      <details id="device"><summary>GitHub 跨裝置同步授權</summary>
-        <p>本機與同步進度分開。僅在自己的裝置操作。請使用僅限 yearbook-data 的 GitHub 細部權杖，Contents 需可讀寫。授權僅保留在目前分頁。請勿傳送權杖或貼入網址。</p>
-        <input id="permit" type="password" autocomplete="off" placeholder="GitHub 細部權杖" aria-label="授權"><button id="forget">清除授權</button>
-      </details>
-      <details>
-        <summary>還原備份到單機</summary>
-        <p>請選取自己匯出的 ZIP，僅在本機讀取。</p>
-        <input type="file" id="restore" accept=".zip" />
-      </details>
     </section>
     <div id="room" hidden>
       <div class="row">
         <h2 id="title"></h2>
-        <button id="sync">立即同步</button><button id="leave">換人</button><select id="role" hidden aria-label="切換試用席位">
+        <button id="sync">立即同步</button><select id="role" hidden aria-label="切換試用席位">
           <option value="a">房主 A</option>
           <option value="b">成員 B</option>
           <option value="c">成員 C</option>
@@ -45,8 +33,6 @@
       <p id="totals"></p>
       <button id="backup" hidden>備份本輪與歷輪 ZIP</button>
       <div id="meters"></div>
-      <details id="transfer" hidden><summary>交換本輪選票</summary>
-      <button id="give">匯出我的選票</button><label> 匯入選票 <input type="file" id="take" accept=".json"></label></details>
       <section id="results" hidden>
         <h2>本輪入選</h2>
         <div class="row">
@@ -70,6 +56,47 @@
         <div id="matches"></div>
       </section>
       <section id="viewer">
+        <div id="stage">
+          <img id="reference" hidden alt="固定比較圖" /><img
+            id="photo"
+            alt="目前版型"
+          />
+        </div>
+        <div id="caption"></div>
+        <div id="actions">
+          <button data-v="no">← 淘汰</button
+          ><button data-v="later">稍後再看</button
+          ><button data-v="yes" class="primary">喜歡 →</button>
+        </div>
+        <div class="row">
+          <button id="back">回上張</button><button id="retry">重新載圖</button
+          ><small>左右滑動或按方向鍵投票，點圖放大</small>
+        </div>
+      </section>
+      <details id="history" hidden>
+        <summary>歷輪結果</summary>
+        <div id="archives"></div>
+      </details>
+    </div>
+    <dialog id="tools" aria-labelledby="toolsTitle">
+      <div class="row"><h2 id="toolsTitle">更多選項</h2><button id="done">完成</button></div>
+      <div id="setupTools">      <details id="install"><summary>載入本機版型包</summary>
+      <p>第一次在這台裝置使用時，選擇私人版型 ZIP。進度存在這個瀏覽器，可匯出選票交給同學彙整。</p>
+      <input type="file" id="bundle" accept=".zip" aria-label="載入版型包"></details>
+      <details id="device"><summary>GitHub 跨裝置同步授權</summary>
+        <p>本機與同步進度分開。僅在自己的裝置操作。請使用僅限 yearbook-data 的 GitHub 細部權杖，Contents 需可讀寫。授權僅保留在目前分頁。請勿傳送權杖或貼入網址。</p>
+        <input id="permit" type="password" autocomplete="off" placeholder="GitHub 細部權杖" aria-label="授權"><button id="forget">清除授權</button>
+      </details>
+      <details>
+        <summary>還原備份到單機</summary>
+        <p>請選取自己匯出的 ZIP，僅在本機讀取。</p>
+        <input type="file" id="restore" accept=".zip" />
+      </details>
+</div>
+      <div id="roomTools" hidden>
+        <div class="row"><button id="leave">換人</button><button id="undo">撤銷一票</button></div>
+      <details id="transfer" hidden><summary>交換本輪選票</summary>
+      <button id="give">匯出我的選票</button><label> 匯入選票 <input type="file" id="take" accept=".json"></label></details>
         <details id="gallery">
           <summary>縮圖瀏覽與搜尋</summary>
           <div class="row">
@@ -92,35 +119,14 @@
           <select id="picker" aria-label="跳至版型"></select
           ><span id="choice"></span><button id="pin">固定比較</button>
         </div>
-        <div id="stage">
-          <img id="reference" hidden alt="固定比較圖" /><img
-            id="photo"
-            alt="目前版型"
-          />
-        </div>
-        <div id="caption"></div>
-        <div id="actions">
-          <button data-v="no">← 淘汰</button
-          ><button data-v="later">稍後再看</button
-          ><button data-v="yes" class="primary">喜歡 →</button>
-        </div>
-        <div class="row">
-          <button id="back">回上張</button><button id="undo">撤銷一票</button
-          ><button id="retry">重新載圖</button
-          ><small>左右滑動或按方向鍵投票，點圖放大</small>
-        </div>
-      </section>
-      <details id="history" hidden>
-        <summary>歷輪結果</summary>
-        <div id="archives"></div>
-      </details>
-    </div>
+      </div>
+    </dialog>
     <dialog id="zoom">
       <button id="close">關閉</button><button id="scale">放大 2×</button
       ><img id="large" alt="放大檢視" />
     </dialog>
   </main>
   <script src="jszip.min.js"></script>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=51"></script>
 </html>
 

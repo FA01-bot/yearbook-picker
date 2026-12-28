@@ -1,2 +1,1 @@
-// 貼上 Firebase 專案設定，須包含 databaseURL。
-export const firebaseConfig = {};
+// No account credentials or private album data are included in this website.

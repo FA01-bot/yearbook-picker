@@ -348,3 +348,15 @@ header {
     margin-top: 8px;
   }
 }
+
+#login{max-width:490px;padding:12px 0 24px}
+#username{flex:1;min-width:100px;height:54px;font-size:18px;background:var(--surface);color:var(--fg)}
+#begin{height:54px;padding:0 22px;font-weight:700}
+.edition{font-size:14px;letter-spacing:.14em;font-weight:650}
+#totals{font-size:14px;margin:2px auto 10px;color:var(--muted)}
+#setup details{background:transparent;border-top:1px solid #8eaea07a;border-radius:0;padding:12px 0 0;margin:0}
+#setup summary{font-size:14px;color:var(--muted)}
+#login label{font-weight:650}
+#setup{margin-top:4vh}
+#permit{width:min(340px,100%)}
+@media(max-width:480px){#begin{padding:0 13px}#setup{margin-top:16px}#title{font-size:18px}}

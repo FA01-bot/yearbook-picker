@@ -2,25 +2,30 @@ import {
   seats,
   id,
   cloudStore,
-  installAlbum,
+  finalBoard,
+  decide,
   localStore,
   shortlist,
   nextKey,
-} from "./store.js?v=5";
+} from "./store.js?v=61";
 const $ = (name) => document.getElementById(name);
 function status(text) {
   $("status").textContent = text === "已存本機" ? "" : text;
 }
-function showTools(){
-  $("setupTools").hidden=$("setup").hidden;
-  $("roomTools").hidden=$("room").hidden;
+function showTools() {
+  $("setupTools").hidden = $("setup").hidden;
+  $("roomTools").hidden = $("room").hidden;
   $("tools").showModal();
 }
-$("more").onclick=showTools;
-$("done").onclick=()=>$("tools").close();
-$("tools").addEventListener("close",()=>{$("gallery").open=false});
-for(const key of ["bundle","restore","take"]){
- $(key).addEventListener("change",()=>{if($(key).files.length)$("tools").close()});
+$("more").onclick = showTools;
+$("done").onclick = () => $("tools").close();
+$("tools").addEventListener("close", () => {
+  $("gallery").open = false;
+});
+for (const key of ["restore", "take"]) {
+  $(key).addEventListener("change", () => {
+    if ($(key).files.length) $("tools").close();
+  });
 }
 
 function warn(text = "") {
@@ -81,21 +86,6 @@ function connection(value) {
 const embedded = !!$("edition");
 let deviceLocal =
   embedded || localStorage.getItem("yearbook:v5:installed") === "1";
-$("install").hidden = embedded;
-$("bundle").onchange = async () => {
-  const f = $("bundle").files[0];
-  if (!f) return;
-  $("begin").disabled = true;
-  try {
-    status("正在載入版型…");
-    await installAlbum(f);
-    sessionStorage.removeItem("picker:v5:access");
-    location.reload();
-  } catch (e) {
-    warn("無法安裝，請確認版型包與可用空間。");
-    $("begin").disabled = false;
-  }
-};
 const report = (e) => warn(e.message || String(e));
 const savedText = () =>
   demo
@@ -138,7 +128,7 @@ $("take").onchange = async () => {
         "以檔案中的 " +
           Object.keys(data.row).length +
           " 筆選擇取代本機 " +
-          data.seat.toUpperCase() +
+          numberOf[data.seat] +
           " 席本輪進度？",
       )
     )
@@ -164,10 +154,9 @@ $("login").onsubmit = async (e) => {
     ? ""
     : $("permit").value.trim() || sessionStorage.getItem("picker:v5:access");
   if (!deviceLocal && !token) {
+    $("device").open = true;
     showTools();
-    $("install").open = true;
-
-    return warn("首次使用請載入私人版型包，或在更多選項中設定同步授權。");
+    return;
   }
   $("begin").disabled = true;
   status("讀取進度…");
@@ -247,6 +236,17 @@ async function startRound(s) {
   stops = [];
   if (state?.token !== s.token) $("filter").value = "3";
   state = s;
+  reviewing = editing = false;
+  final = {};
+  draftId = "";
+  finalMode(false);
+  $("resumeFinal").hidden = true;
+  stops.push(
+    db.watch("final/" + s.token, (v) => {
+      final = v || {};
+      if (Object.keys(stats).length === 3 && state === s) tally();
+    }),
+  );
   keys = Object.keys(s.pool).sort(
     (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
   );
@@ -263,9 +263,9 @@ async function startRound(s) {
   controls();
   $("reference").hidden = $("results").hidden = true;
   $("pin").textContent = "固定比較";
-  $("pin").setAttribute("aria-pressed","false");
+  $("pin").setAttribute("aria-pressed", "false");
   $("title").textContent =
-    "第 " + s.round + " 輪 · " + (demo ? seat.toUpperCase() + " 席" : db.user);
+    "第 " + s.round + " 輪 · " + (demo ? numberOf[seat] : db.user);
   $("picker").replaceChildren(
     ...keys.map((k, i) => new Option(i + 1 + " · " + names[k], k)),
   );
@@ -369,7 +369,8 @@ function caption() {
   $("reference").hidden = !comparing;
   $("caption").textContent =
     (comparing ? "參考圖 " + names[pinned] + " ｜ " : "") +
-    "目前投票 " + names[active];
+    "目前投票 " +
+    names[active];
   $("hint").textContent = !pinned
     ? "固定這張作為參考，換圖後就能一起看。"
     : comparing
@@ -384,7 +385,10 @@ $("pin").onclick = () => {
   $("pin").setAttribute("aria-pressed", String(!!pinned));
   caption();
 };
-$("picker").onchange = () => { $("tools").close();show($("picker").value); };
+$("picker").onchange = () => {
+  $("tools").close();
+  show($("picker").value);
+};
 $("back").onclick = () => show(previous);
 $("retry").onclick = () => {
   warn();
@@ -417,6 +421,7 @@ async function vote(value, item) {
     (!labels[value] && !item)
   )
     return;
+  if (final.ballots && !confirm("修改初選將清除本輪決選票，確定修改？")) return;
   busy = true;
   warn();
   controls();
@@ -451,7 +456,9 @@ $("actions").onclick = (e) => vote(e.target.dataset.v);
 document.onkeydown = (e) => {
   if (
     !state ||
-    $("tools").open || $("zoom").open ||
+    !$("finalPanel").hidden ||
+    $("tools").open ||
+    $("zoom").open ||
     e.target.matches("select,input,textarea") ||
     e.repeat ||
     e.altKey ||
@@ -482,17 +489,13 @@ $("photo").ontouchend = (e) => {
 async function tally() {
   const ticket = ++tallyId;
   $("meters").replaceChildren(
-    ...seats.map((s) => {
+    ...displayOrder.map((s) => {
       const block = document.createElement("div");
       const meter = document.createElement("progress");
       meter.max = keys.length;
       meter.value = stats[s]?.n || 0;
       block.append(
-        (s === seat ? "我" : s.toUpperCase()) +
-          "　" +
-          meter.value +
-          " / " +
-          keys.length,
+        numberOf[s] + "　" + meter.value + " / " + keys.length,
         meter,
       );
       return block;
@@ -500,8 +503,12 @@ async function tally() {
   );
   $("results").hidden = true;
   $("backup").hidden = true;
-  if (busy || !online || !seats.every((s) => stats[s]?.n === keys.length))
+  if (busy || !online || !seats.every((s) => stats[s]?.n === keys.length)) {
+    $("finalPanel").hidden = true;
+    $("resumeFinal").hidden = true;
+    $("viewer").hidden = false;
     return;
+  }
   try {
     const path = prefix();
     const entries = await Promise.all(
@@ -527,6 +534,8 @@ async function tally() {
     if (fingerprint !== resultVersion) render();
     resultVersion = fingerprint;
     $("results").hidden = false;
+    if (!reviewing) renderFinal();
+    else finalMode(false);
     $("backup").hidden = seat !== "a";
   } catch (e) {
     if (ticket === tallyId) fail(e);
@@ -726,14 +735,14 @@ $("csv").onclick = () =>
     ],
     "第" + state.round + "輪.csv",
   );
-async function bundle(backup) {
-  if (exporting || !online || $("results").hidden) return;
+async function bundle(backup, winners) {
+  if (exporting || !online || (!winners && $("results").hidden)) return;
   exporting = true;
   warn();
   const session = generation,
     version = resultVersion,
     round = state.round;
-  const chosenKeys = backup ? keys : selection.map((x) => x.key);
+  const chosenKeys = winners || (backup ? keys : selection.map((x) => x.key));
   const zip = new JSZip();
   if (backup)
     zip.file(
@@ -747,7 +756,7 @@ async function bundle(backup) {
       if (
         session !== generation ||
         version !== resultVersion ||
-        $("results").hidden
+        (!winners && $("results").hidden)
       )
         throw Error("本輪已變動，請重試");
       zip.file(backup ? k + ".jpg" : names[k], data.split(",")[1], {
@@ -841,3 +850,244 @@ $("restore").onchange = async () => {
   }
 };
 
+const numberOf = { a: "19", b: "2", c: "18" };
+const displayOrder = ["a", "c", "b"];
+let final = {},
+  reviewing = false,
+  editing = false,
+  finalBusy = false,
+  choosing = [],
+  draftId = "",
+  finalTicket = 0;
+function finalMode(on) {
+  $("finalPanel").hidden = !on;
+  $("viewer").hidden = on;
+  $("results").hidden = on;
+  $("resumeFinal").hidden = on;
+  $("gallery").hidden = on;
+  $("picker").parentElement.hidden = on;
+  $("undo").hidden = on;
+}
+function board() {
+  return finalBoard(keys, rows, final);
+}
+function setReview(value) {
+  reviewing = value;
+  if (value) finalMode(false);
+  else renderFinal();
+  (value ? $("results") : $("finalPanel")).scrollIntoView({ block: "start" });
+}
+$("review").onclick = () => setReview(true);
+$("resumeFinal").onclick = () => setReview(false);
+$("editFinal").onclick = () => {
+  editing = true;
+  draftId = "";
+  renderFinal();
+};
+function finalPicture(item, badge) {
+  const pic = document.createElement("img");
+  pic.alt = names[item.key];
+  const open = button("", async () => {
+    try {
+      const ticket = finalTicket;
+      const src = await image(item.key);
+      if (ticket !== finalTicket || $("finalPanel").hidden) return;
+      $("large").src = src;
+      $("zoom").showModal();
+    } catch {
+      warn("預覽載入失敗，請再點一次。");
+    }
+  });
+  open.className = "enlarge";
+  open.title = "點圖放大";
+  open.append(pic);
+  const tag = document.createElement("span");
+  tag.textContent = badge;
+  open.append(tag);
+  db.read("thumbs/" + item.key)
+    .then((src) => (pic.src = src))
+    .catch(() => (pic.alt = "點圖重試"));
+  return open;
+}
+function renderFinal() {
+  if (
+    !state ||
+    reviewing ||
+    !seats.every((s) => stats[s]?.n === keys.length) ||
+    !rows?.a ||
+    !online
+  )
+    return;
+  ++finalTicket;
+  finalMode(true);
+  const b = board(),
+    mine = b.ballots[seat],
+    tie = b.tied.length > 0 && b.winners.length < 3;
+  const done = b.winners.length === 3 && !editing;
+  const resolving = tie && seat === "a" && !editing;
+  const choosingNow =
+    !done && !resolving && b.candidates.length > 3 && (!mine || editing);
+  const tooFew = b.candidates.length < 3;
+  const canExpand = tooFew && keys.length >= 3 && seat === "a";
+  const need = resolving ? 3 - b.winners.length : 3;
+  const items = done
+    ? b.winners
+    : resolving
+      ? b.tied
+      : choosingNow
+        ? b.candidates
+        : tie
+          ? b.ranked
+          : b.candidates.filter((x) => mine?.includes(x.key));
+  const kind = canExpand ? "expand" : resolving ? "tie" : "ballot";
+  const guard = JSON.stringify(resolving ? b.ballots : mine || []);
+  const identity = [state.token, b.signature, seat, kind, guard, editing].join(
+    "/",
+  );
+  if (identity !== draftId) {
+    draftId = identity;
+    choosing = choosingNow && mine ? [...mine] : [];
+  }
+  const counts = b.common.filter((x) => x.score === 3).length;
+  const summary =
+    "三人都喜歡 " +
+    counts +
+    " 張，兩人喜歡 " +
+    (b.common.length - counts) +
+    " 張。";
+  $("finalTitle").textContent = done
+    ? "最喜歡的 3 張"
+    : tooFew
+      ? "共同入選不足 3 張"
+      : resolving
+        ? "同票決選 · 還差 " + need + " 張"
+        : choosingNow
+          ? "決選 · 挑出最喜歡的 3 張"
+          : tie
+            ? "等待 19 決定同票名額"
+            : "已送出你的 3 張";
+  $("finalInfo").textContent = done
+    ? b.candidates.length === 3
+      ? "候選剛好 3 張，全部入選。"
+      : "三人各選 3 張，按決選票數入選。" +
+        (final.tie ? "同票名額由 19 選定。" : "")
+    : tooFew
+      ? summary +
+        (keys.length < 3
+          ? "本輪圖片不足 3 張。"
+          : canExpand
+            ? "可擴大到至少一票，仍不足時列出本輪全部圖片。"
+            : "請由 19 擴大候選範圍。")
+      : resolving
+        ? "只需從下列同票圖片選出 " + need + " 張。較高票的圖片已保留。"
+        : choosingNow
+          ? summary +
+            (final.expand ? "已擴大候選範圍。" : "") +
+            "點圖放大，按下方按鈕選取。每人限投 3 張。"
+          : tie
+            ? "三人已投完，最後的入選名額同票。"
+            : "三人都送出後會顯示共同結果。";
+  $("finalNote").textContent =
+    tooFew || b.candidates.length === 3
+      ? ""
+      : displayOrder
+          .map((s) => numberOf[s] + (b.ballots[s] ? " 已送出" : " 未送出"))
+          .join("　");
+  const submit = $("finalSubmit");
+  submit.hidden = !(choosingNow || resolving || canExpand);
+  submit.textContent = canExpand
+    ? "擴大候選範圍"
+    : resolving
+      ? "確認入選"
+      : "送出我的 3 張";
+  $("editFinal").hidden = !mine || editing || resolving;
+  $("winnerList").hidden = $("winnerZip").hidden = !done;
+  const grid = $("finalGrid");
+  grid.classList.toggle("winners", done);
+  const interactive = choosingNow || resolving;
+  const buttons = [];
+  function paint() {
+    $("finalCount").textContent = interactive
+      ? "已選 " + choosing.length + " / " + need
+      : done
+        ? "共 3 張"
+        : "";
+    submit.disabled = finalBusy || (!canExpand && choosing.length !== need);
+    for (const [k, btn] of buttons) {
+      const picked = choosing.includes(k);
+      btn.textContent = picked ? "✓ 已選取" : "選這張";
+      btn.setAttribute("aria-pressed", String(picked));
+      btn.disabled = finalBusy || (!picked && choosing.length >= need);
+    }
+  }
+  grid.replaceChildren(
+    ...(tooFew ? b.candidates : items).map((item) => {
+      const card = document.createElement("article");
+      const score = done || tie ? item.points : undefined;
+      const badge =
+        score !== undefined && b.candidates.length > 3
+          ? "決選 " + score + " 票"
+          : "初選 " + item.score + " 票";
+      const name = document.createElement("div");
+      name.textContent = names[item.key];
+      card.append(finalPicture(item, badge), name);
+      if (interactive) {
+        const btn = button("", () => {
+          if (choosing.includes(item.key))
+            choosing = choosing.filter((k) => k !== item.key);
+          else if (choosing.length < need) choosing.push(item.key);
+          paint();
+        });
+        buttons.push([item.key, btn]);
+        card.append(btn);
+      }
+      return card;
+    }),
+  );
+  paint();
+  submit.onclick = async () => {
+    if (finalBusy || submit.disabled) return;
+    if (
+      mine &&
+      kind === "ballot" &&
+      !confirm("要更新你的決選票嗎？會重新計算共同結果。")
+    )
+      return;
+    finalBusy = true;
+    paint();
+    warn();
+    try {
+      const action = {
+        kind,
+        who: seat,
+        picks: [...choosing],
+        guard,
+        signature: b.signature,
+        token: state.token,
+      };
+      if (demo) {
+        const result = decide(keys, rows, final, action);
+        await db.write({ ["final/" + state.token]: result });
+      } else await db.finalVote(action);
+      editing = false;
+      draftId = "";
+      status(savedText());
+      $("finalPanel").scrollIntoView({ block: "start" });
+    } catch (e) {
+      report(e);
+    } finally {
+      finalBusy = false;
+      renderFinal();
+    }
+  };
+}
+$("winnerList").onclick = () =>
+  download(
+    board().winners.map((x) => names[x.key]),
+    "最喜歡的3張.txt",
+  );
+$("winnerZip").onclick = () =>
+  bundle(
+    false,
+    board().winners.map((x) => x.key),
+  );

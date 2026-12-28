@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <title>拾頁 · 畢冊選圖室</title>
-  <link rel="stylesheet" href="style.css?v=53" />
+  <link rel="stylesheet" href="style.css?v=61" />
   <main>
     <header>
       <strong>拾頁 <small>／ 畢冊選圖室</small></strong
@@ -28,15 +28,30 @@
       <div class="row">
         <h2 id="title"></h2>
         <button id="sync">立即同步</button><select id="role" hidden aria-label="切換試用席位">
-          <option value="a">房主 A</option>
-          <option value="b">成員 B</option>
-          <option value="c">成員 C</option>
+          <option value="a">19</option>
+          <option value="b">2</option>
+          <option value="c">18</option>
         </select>
       </div>
       <p id="totals"></p>
       <button id="backup" hidden>備份本輪與歷輪 ZIP</button>
       <div id="meters"></div>
-      <section id="results" hidden>
+      <section id="finalPanel" hidden>
+ <div class="row"><h2 id="finalTitle"></h2><button id="review">查看初選</button></div>
+ <p id="finalInfo"></p>
+ <div id="finalGrid"></div>
+ <div class="row" id="finalBar">
+ <b id="finalCount" role="status"></b>
+ <button id="finalSubmit" class="primary"></button>
+ <button id="editFinal">重選我的 3 張</button>
+ 
+ <button id="winnerList">下載檔名</button><button id="winnerZip" class="primary">下載入選圖片</button>
+ </div>
+ <p id="finalNote" role="status"></p>
+</section>
+<button id="resumeFinal" class="primary" hidden>返回決選</button>
+
+<section id="results" hidden>
         <h2>本輪入選</h2>
         <div class="row">
           <select id="filter" aria-label="票數篩選">
@@ -87,10 +102,7 @@
     </div>
     <dialog id="tools" aria-labelledby="toolsTitle">
       <div class="row"><h2 id="toolsTitle">更多選項</h2><button id="done">完成</button></div>
-      <div id="setupTools">      <details id="install"><summary>載入本機版型包</summary>
-      <p>第一次在這台裝置使用時，選擇私人版型 ZIP。進度存在這個瀏覽器，可匯出選票交給同學彙整。</p>
-      <input type="file" id="bundle" accept=".zip" aria-label="載入版型包"></details>
-      <details id="device"><summary>GitHub 跨裝置同步授權</summary>
+      <div id="setupTools">      <details id="device"><summary>GitHub 跨裝置同步授權</summary>
         <p>本機與同步進度分開。僅在自己的裝置操作。請使用僅限 yearbook-data 的 GitHub 細部權杖，Contents 需可讀寫。授權僅保留在目前分頁。請勿傳送權杖或貼入網址。</p>
         <input id="permit" type="password" autocomplete="off" placeholder="GitHub 細部權杖" aria-label="授權"><button id="forget">清除授權</button>
       </details>
@@ -134,6 +146,6 @@
     </dialog>
   </main>
   <script src="jszip.min.js"></script>
-  <script type="module" src="app.js?v=53"></script>
+  <script type="module" src="app.js?v=61"></script>
 </html>
 

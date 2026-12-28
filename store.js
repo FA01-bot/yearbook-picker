@@ -57,59 +57,6 @@ async function albumDb() {
     op.onerror = () => reject(op.error);
   });
 }
-export async function installAlbum(file) {
-  if (!file || file.size > 125000000) throw Error("請選取原始版型包");
-  const zip = await JSZip.loadAsync(file);
-  const files = [
-    "progress.json",
-    "thumbs.zip",
-    ...Array.from({ length: 22 }, (_, i) => "pack" + i + ".zip"),
-  ];
-  const entries = [];
-  for (const name of files) {
-    const item = zip.file(name);
-    if (
-      !item ||
-      item._data.uncompressedSize > 6000000 ||
-      item._data.uncompressedSize !== item._data.compressedSize
-    )
-      throw Error("版型包格式不符");
-    entries.push([name, await item.async("arraybuffer")]);
-  }
-  const first = JSON.parse(new TextDecoder().decode(entries[0][1]));
-  if (
-    first.state.size !== 215 ||
-    first.state.token !== "edition-1" ||
-    first.users.length !== 3 ||
-    Object.keys(first.names).length !== 215
-  )
-    throw Error("不是本屆的版型包");
-  for (let j = 1; j < entries.length; j++) {
-    const z = await JSZip.loadAsync(entries[j][1]);
-    for (let i = 0; i < 215; i++) {
-      if (j !== 1 && Math.floor(i / 10) !== j - 2) continue;
-      const pic = z.file("p" + i + ".jpg");
-      if (
-        !pic ||
-        pic._data.uncompressedSize > 330000 ||
-        pic._data.compressedSize !== pic._data.uncompressedSize
-      )
-        throw Error("版型包缺少圖片");
-    }
-  }
-  const db = await albumDb();
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction("files", "readwrite");
-      tx.oncomplete = resolve;
-      tx.onabort = () => reject(tx.error);
-      for (const [k, v] of entries) tx.objectStore("files").put(v, k);
-    });
-    localStorage.setItem(slot + "installed", "1");
-  } finally {
-    db.close();
-  }
-}
 async function storedFile(name) {
   const db = await albumDb();
   try {
@@ -208,6 +155,7 @@ export async function cloudStore(user, token, connection, notify, problem) {
     }
   }
   function read(path) {
+    if (path === "final/" + book.state.token) return book.finale || {};
     if (path === "state") return book.state;
     const [, round, kind, s] = path.split("/");
     if (round !== book.state.token) return null;
@@ -230,6 +178,7 @@ export async function cloudStore(user, token, connection, notify, problem) {
       localStorage.removeItem(pendingKey);
       return b;
     }
+    delete b.finale;
     b.rows[seat] = { ...pending.row };
     b.stats[seat] = { ...pending.stats, commit: pending.commit };
     return b;
@@ -294,6 +243,7 @@ export async function cloudStore(user, token, connection, notify, problem) {
           receive(current);
           throw Error("本輪票數已變動，請重新確認。");
         }
+        delete current.finale;
         current.state = nextState;
         current.stats = Object.fromEntries(
           seats.map((s) => [s, { rev: 0, n: 0 }]),
@@ -362,14 +312,69 @@ export async function cloudStore(user, token, connection, notify, problem) {
   const first = await load();
   seat = seats[first.users.indexOf(user)];
   if (!seat) throw Error("找不到這個名稱，請確認後再試。");
+  if (!offline && !pending && !first.stats[seat].rev) {
+    const local = JSON.parse(localStorage.getItem(albumKey) || "null");
+    if (
+      local?.state.token === first.state.token &&
+      local.stats[seat].rev > 0 &&
+      confirm("這個號碼在 GitHub 尚無進度。要接續這台裝置上的選票並同步嗎？")
+    ) {
+      first.stats[seat] = local.stats[seat];
+      first.rows[seat] = local.rows[seat];
+      await save(first);
+    }
+  }
   receive(attach(first));
   if (pending) schedule();
   return {
+    async finalVote(action) {
+      if (writing) throw Error("請等上一筆儲存完成。");
+      writing = true;
+      try {
+        await flush();
+        if (action.who !== seat && !offline)
+          throw Error("只能送出自己的選票。");
+        await exclusive(async () => {
+          for (let retry = 0; retry < 5; retry++) {
+            const b = await load();
+            try {
+              if (b.state.token !== action.token) throw Error("本輪已變動。");
+              b.finale = decide(
+                Object.keys(b.state.pool).sort(
+                  (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
+                ),
+                b.rows,
+                b.finale,
+                action,
+              );
+            } catch (e) {
+              receive(b);
+              throw e;
+            }
+            try {
+              await save(b);
+            } catch (e) {
+              if ([409, 422].includes(e.status)) {
+                await pause(300 + Math.random() * 1000);
+                continue;
+              }
+              throw e;
+            }
+            receive(b);
+            return;
+          }
+          throw Error("多人同時送出，請再試一次。");
+        });
+      } finally {
+        writing = false;
+      }
+    },
     async merge(data) {
       if (!offline) throw Error();
       await exclusive(async () => {
         const b = await load();
         if (b.state.token !== data.round) throw Error();
+        delete b.finale;
         b.rows[data.seat] = data.row;
         b.stats[data.seat] = {
           rev: b.stats[data.seat].rev + 1,
@@ -418,6 +423,7 @@ export async function cloudStore(user, token, connection, notify, problem) {
       try {
         if (flushing) await flushing;
         const [path, value] = Object.entries(changes)[0];
+        if (path === "final/" + book.state.token) return book.finale || {};
         if (path === "state") {
           await flush();
           await exclusive(() => commit(value));
@@ -458,4 +464,95 @@ export async function cloudStore(user, token, connection, notify, problem) {
       }
     },
   };
+}
+
+// Keep the initial votes intact. The deciding ballot uses a separate tally.
+export function finalBoard(keys, rows, final = {}) {
+  const all = shortlist(keys, rows, "0");
+  const common = all.filter((x) => x.score >= 2);
+  const candidates =
+    final.expand && common.length < 3
+      ? all.filter((x) => x.score > 0).length >= 3
+        ? all.filter((x) => x.score > 0)
+        : all
+      : common;
+  const signature = candidates.map((x) => x.key + ":" + x.score).join(",");
+  const ballots = final.ballots || {};
+  const count = seats.filter((s) => ballots[s]).length;
+  const ranked = candidates
+    .map(({ key, score }) => ({
+      key,
+      score,
+      points: seats.filter((s) => ballots[s]?.includes(key)).length,
+    }))
+    .sort((a, b) => b.points - a.points);
+  const winners = [],
+    tied = [];
+  if (candidates.length === 3) winners.push(...ranked);
+  else if (count === 3 && ranked.length > 3) {
+    const min = ranked[2].points;
+    if (min !== ranked[3].points) winners.push(...ranked.slice(0, 3));
+    else {
+      winners.push(...ranked.filter((x) => x.points > min));
+      tied.push(...ranked.filter((x) => x.points === min));
+      if (final.tie)
+        winners.push(...tied.filter((x) => final.tie.includes(x.key)));
+    }
+  }
+  return {
+    candidates,
+    common,
+    signature,
+    ballots,
+    count,
+    ranked,
+    winners,
+    tied,
+  };
+}
+export function decide(keys, rows, final, action) {
+  if (
+    !seats.every((s) => keys.every((k) => ["yes", "no"].includes(rows[s]?.[k])))
+  )
+    throw Error("請先完成本輪投票。");
+  const board = finalBoard(keys, rows, final);
+  const { kind, who, picks, signature } = action;
+  if (!seats.includes(who) || signature !== board.signature)
+    throw Error("候選名單已變動，請重新確認。");
+  if (
+    kind === "expand" &&
+    who === "a" &&
+    board.candidates.length < 3 &&
+    keys.length >= 3
+  )
+    return { expand: true };
+  const tie = kind === "tie";
+  const allowed = tie ? board.tied : board.candidates;
+  const limit = tie ? 3 - board.winners.length : 3;
+  if (
+    !Array.isArray(picks) ||
+    new Set(picks).size !== limit ||
+    picks.length !== limit ||
+    !picks.every((k) => allowed.some((x) => x.key === k))
+  )
+    throw Error("請確認勾選的圖片與張數。");
+  if (
+    tie &&
+    who === "a" &&
+    limit > 0 &&
+    board.tied.length &&
+    action.guard === JSON.stringify(board.ballots)
+  )
+    return { ...final, tie: picks };
+  if (
+    kind === "ballot" &&
+    board.candidates.length > 3 &&
+    action.guard === JSON.stringify(board.ballots[who] || [])
+  ) {
+    return {
+      expand: !!final?.expand,
+      ballots: { ...board.ballots, [who]: picks },
+    };
+  }
+  throw Error("決選票已更新，請重新確認。");
 }

@@ -1,0 +1,14 @@
+*
+!.gitignore
+!README.md
+!index.html
+!app.js
+!store.js
+!style.css
+!database.rules.json
+!config.js
+!yearbook-demo.html
+!jszip.min.js
+!JSZip-LICENSE.txt
+!test.mjs
+!build.mjs

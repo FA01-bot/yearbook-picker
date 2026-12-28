@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>拾頁 · 畢冊選圖室</title>
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <header>
+      <strong>拾頁 <small>／ 畢冊選圖室</small></strong
+      ><span id="status" role="status">準備中</span
+      ><button id="theme" aria-label="切換亮暗模式">◐ 色調</button>
+    </header>
+    <p id="error" role="alert" hidden></p>
+    <section id="setup" hidden>
+      <h1>一起挑出<br />最喜歡的那一頁。</h1>
+      <p id="intro"></p>
+      <label class="drop"
+        >選取整批 JPG<input id="files" type="file" accept="image/jpeg" multiple
+      /></label>
+      <p id="summary"></p>
+      <progress id="upload" hidden></progress>
+      <p id="gate">
+        <label
+          >房主建房碼
+          <input
+            id="code"
+            type="password"
+            autocomplete="off"
+            placeholder="續傳或單機可留空"
+        /></label>
+      </p>
+      <button id="create" class="primary">建立三人房間</button>
+      <button id="demo">單機試選三個席位</button>
+      <p id="resume"></p>
+      <details>
+        <summary>還原備份到單機</summary>
+        <p>請選取自己匯出的 ZIP，僅在本機讀取。</p>
+        <input type="file" id="restore" accept=".zip" />
+      </details>
+    </section>
+    <div id="room" hidden>
+      <div class="row">
+        <h2 id="title"></h2>
+        <button id="copy">複製我的續選連結</button
+        ><select id="role" hidden aria-label="切換試用席位">
+          <option value="a">房主 A</option>
+          <option value="b">成員 B</option>
+          <option value="c">成員 C</option>
+        </select>
+      </div>
+      <details id="manage" hidden>
+        <summary>邀請同學與管理席位</summary>
+        <p>
+          分別傳給兩位同學。取得連結的人可以使用該席位。重發會停用舊連結，保留選票。
+        </p>
+        <div id="guests"></div>
+      </details>
+      <button id="backup" hidden>備份本輪與歷輪 ZIP</button>
+      <div id="meters"></div>
+      <section id="results" hidden>
+        <h2>本輪入選</h2>
+        <div class="row">
+          <select id="filter" aria-label="票數篩選">
+            <option value="3">三人都喜歡</option>
+            <option value="2">至少兩人喜歡</option>
+            <option value="exact">剛好兩人喜歡</option>
+            <option value="1">至少一人喜歡</option>
+            <option value="0">所有版型</option></select
+          ><b id="total"></b><button id="save">匯出檔名</button
+          ><button id="csv">CSV</button
+          ><button id="zip">下載入選預覽 ZIP</button
+          ><button id="next" class="primary">用勾選項目開下一輪</button>
+        </div>
+        <p>
+          <label
+            ><input type="checkbox" id="all" checked />
+            全選符合條件的版型</label
+          >　<small>取消勾選可縮小匯出與下一輪範圍</small>
+        </p>
+        <div id="matches"></div>
+      </section>
+      <section id="viewer">
+        <details id="gallery">
+          <summary>縮圖瀏覽與搜尋</summary>
+          <div class="row">
+            <input
+              id="search"
+              type="search"
+              aria-label="搜尋檔名"
+              placeholder="輸入檔名"
+            /><select id="scope" aria-label="投票狀態">
+              <option value="">全部</option>
+              <option value="unset">待選</option>
+              <option value="later">稍後再看</option>
+              <option value="yes">喜歡</option>
+              <option value="no">淘汰</option>
+            </select>
+          </div>
+          <div id="grid"></div>
+        </details>
+        <div class="row">
+          <select id="picker" aria-label="跳至版型"></select
+          ><span id="choice"></span><button id="pin">固定比較</button>
+        </div>
+        <div id="stage">
+          <img id="reference" hidden alt="固定比較圖" /><img
+            id="photo"
+            alt="目前版型"
+          />
+        </div>
+        <div id="caption"></div>
+        <div id="actions">
+          <button data-v="no">← 淘汰</button
+          ><button data-v="later">稍後再看</button
+          ><button data-v="yes" class="primary">喜歡 →</button>
+        </div>
+        <div class="row">
+          <button id="back">回上張</button><button id="undo">撤銷一票</button
+          ><button id="retry">重新載圖</button
+          ><small>左右滑動或按方向鍵投票，點圖放大</small>
+        </div>
+      </section>
+      <details id="history" hidden>
+        <summary>歷輪結果</summary>
+        <div id="archives"></div>
+      </details>
+    </div>
+    <dialog id="zoom">
+      <button id="close">關閉</button><button id="scale">放大 2×</button
+      ><img id="large" alt="放大檢視" />
+    </dialog>
+  </main>
+  <script src="jszip.min.js"></script>
+  <script type="module" src="app.js"></script>
+</html>

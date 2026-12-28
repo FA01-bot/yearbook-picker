@@ -1,0 +1,105 @@
+{
+  "rules": {
+    "grant": {
+      "$code": {
+        ".write": "auth != null && $code === root.child('admin/createCode').val() && newData.val() === auth.uid"
+      }
+    },
+    "v4": {
+      "$room": {
+        "access": {
+          ".read": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid",
+          ".write": "auth != null && !data.exists() && root.child('grant').child(root.child('admin/createCode').val()).val() === auth.uid",
+          ".validate": "newData.hasChildren(['a','b','c']) && newData.child('a').val() !== newData.child('b').val() && newData.child('a').val() !== newData.child('c').val() && newData.child('b').val() !== newData.child('c').val()",
+          "a": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "b": {
+            ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && newData.exists()",
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "c": {
+            ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && newData.exists()",
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "claims": {
+          "$code": {
+            ".read": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || (auth != null && data.val() === auth.uid && (root.child('v4').child($room).child('access/a').val() === $code || root.child('v4').child($room).child('access/b').val() === $code || root.child('v4').child($room).child('access/c').val() === $code))",
+            ".write": "(auth != null && newData.val() === auth.uid && (root.child('v4').child($room).child('access/a').val() === $code || root.child('v4').child($room).child('access/b').val() === $code || root.child('v4').child($room).child('access/c').val() === $code)) || (auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && !newData.exists() && (root.child('v4').child($room).child('access/b').val() === $code || root.child('v4').child($room).child('access/c').val() === $code))"
+          }
+        },
+        "images": {
+          "$i": {
+            ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)",
+            ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && !root.child('v4').child($room).child('state').exists() && $i.matches(/^p([0-9]|[1-9][0-9]|[12][0-9][0-9])$/) && newData.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 440000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          }
+        },
+        "thumbs": {
+          "$i": {
+            ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)",
+            ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && !root.child('v4').child($room).child('state').exists() && $i.matches(/^p([0-9]|[1-9][0-9]|[12][0-9][0-9])$/) && newData.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 14000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          }
+        },
+        "names": {
+          "$i": {
+            ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)",
+            ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && !root.child('v4').child($room).child('state').exists() && $i.matches(/^p([0-9]|[1-9][0-9]|[12][0-9][0-9])$/) && newData.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 255"
+          },
+          ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)"
+        },
+        "state": {
+          ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)",
+          ".write": "auth != null && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid && newData.exists() && ((!data.exists() && newData.child('round').val() === 1) || (data.exists() && newData.child('round').val() === data.child('round').val()+1 && newData.child('previous').val() === data.child('token').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('a/n').val() === root.child('v4').child($room).child('state/size').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('b/n').val() === root.child('v4').child($room).child('state/size').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('c/n').val() === root.child('v4').child($room).child('state/size').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('a/rev').val() === newData.child('guard/a').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('b/rev').val() === newData.child('guard/b').val() && root.child('v4').child($room).child('rounds').child(data.child('token').val()).child('stats').child('c/rev').val() === newData.child('guard/c').val()))",
+          ".validate": "newData.hasChildren(['token','size','round','pool']) && newData.child('size').isNumber() && newData.child('size').val() >= 1 && newData.child('size').val() <= 300 && !root.child('v4').child($room).child('rounds').child(newData.child('token').val()).exists()",
+          "token": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "pool": {
+            "$i": {
+              ".validate": "$i.matches(/^p([0-9]|[1-9][0-9]|[12][0-9][0-9])$/) && newData.val() === true && newData.parent().parent().parent().child('names').child($i).exists() && root.child('v4').child($room).child('images').child($i).exists() && (!root.child('v4').child($room).child('state').exists() || root.child('v4').child($room).child('state/pool').child($i).exists())"
+            }
+          }
+        },
+        "rounds": {
+          "$token": {
+            "stats": {
+              "$who": {
+                ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid)",
+                ".write": "auth != null && root.child('v4').child($room).child('state/token').val() === $token && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child($who).val()).val() === auth.uid && newData.exists()",
+                ".validate": "newData.hasChildren(['key','rev','n']) && root.child('v4').child($room).child('state/pool').child(newData.child('key').val()).exists() && newData.child('rev').val() === (data.exists() ? data.child('rev').val()+1 : 1) && newData.parent().parent().child('votes').child($who).child(newData.child('key').val()).exists() && newData.child('n').val() === (data.exists() ? data.child('n').val() : 0) + (newData.parent().parent().child('votes').child($who).child(newData.child('key').val()).val() === 'yes' || newData.parent().parent().child('votes').child($who).child(newData.child('key').val()).val() === 'no' ? 1 : 0) - (root.child('v4').child($room).child('rounds').child($token).child('votes').child($who).child(newData.child('key').val()).val() === 'yes' || root.child('v4').child($room).child('rounds').child($token).child('votes').child($who).child(newData.child('key').val()).val() === 'no' ? 1 : 0)",
+                "key": {
+                  ".validate": "newData.isString() && newData.val().matches(/^p[0-9]{1,3}$/)"
+                },
+                "rev": {
+                  ".validate": "newData.isNumber()"
+                },
+                "n": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "votes": {
+              "$who": {
+                ".read": "auth != null && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('a').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('b').val()).val() === auth.uid || root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child('c').val()).val() === auth.uid) && root.child('v4').child($room).child('state/token').val() === $token && (root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child($who).val()).val() === auth.uid || (root.child('v4').child($room).child('rounds').child($token).child('stats').child('a/n').val() === root.child('v4').child($room).child('state/size').val() && root.child('v4').child($room).child('rounds').child($token).child('stats').child('b/n').val() === root.child('v4').child($room).child('state/size').val() && root.child('v4').child($room).child('rounds').child($token).child('stats').child('c/n').val() === root.child('v4').child($room).child('state/size').val()))",
+                "$key": {
+                  ".write": "auth != null && root.child('v4').child($room).child('state/token').val() === $token && root.child('v4').child($room).child('claims').child(root.child('v4').child($room).child('access').child($who).val()).val() === auth.uid && newData.exists()",
+                  ".validate": "(newData.val() === 'yes' || newData.val() === 'no' || newData.val() === 'later' || newData.val() === 'unset') && newData.parent().parent().parent().child('stats').child($who).child('key').val() === $key && newData.parent().parent().parent().child('stats').child($who).child('rev').val() !== root.child('v4').child($room).child('rounds').child($token).child('stats').child($who).child('rev').val()"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

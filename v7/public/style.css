@@ -173,9 +173,31 @@ nav {
   padding: 12px 1px;
   font-weight: 700;
 }
-.current {
-  font-weight: 800;
-  text-decoration: underline;
+.current::before {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-right: 0.3em;
+  vertical-align: 0.13em;
+  background: #24a780;
+  border-radius: 50%;
+}
+summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-size: 0.94rem;
+}
+#finder[open] {
+  margin-bottom: 12px;
+}
+.trio:has(progress) {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .trio:has(progress) {
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
 }
 select {
   min-width: 0;

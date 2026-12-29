@@ -330,7 +330,9 @@ function gallery() {
       (i) => scope === "all" || (row[i] || "none") === scope,
     );
   return (
-    '<div class="row"><select id="scope">' +
+    '<details id="finder" ' +
+    (scope !== "all" || $("finder")?.open ? "open" : "") +
+    '><summary>找圖與改票</summary><small>先選分類，再選版型。重新投票才會改變原本的選擇。</small><div class="row"><select id="scope" aria-label="我的投票分類">' +
     Object.entries({ all: "全部", none: "未投票", ...label })
       .map(
         ([k, l]) =>
@@ -343,13 +345,16 @@ function gallery() {
           "</option>",
       )
       .join("") +
-    '</select><select id="jump"><option value="">跳至版型 · ' +
+    '</select><select id="jump" aria-label="選擇版型" ' +
+    (list.length ? "" : "disabled") +
+    '><option value="">' +
+    (list.length ? "選擇版型 · " : "此分類目前有 ") +
     list.length +
     " 張</option>" +
     list
       .map((i) => '<option value="' + i + '">' + escape(names[i]) + "</option>")
       .join("") +
-    "</select></div>"
+    "</select></div></details>"
   );
 }
 function viewer() {
@@ -378,8 +383,6 @@ function viewer() {
     '</div><div class="row">' +
     btn("back", "回上張", "", !r.trail[s].length) +
     btn("pin", pin === null ? "固定比較" : "解除固定") +
-    btn("blank", "未投 " + blank.length, "", !blank.length) +
-    btn("defer", "稍後 " + later.length, "", !later.length) +
     (review ? btn("return", "結束檢查") : "") +
     "</div><small>固定後換圖可比較，只投目前版型。點圖看原圖，左右滑動或按方向鍵投票。</small>" +
     (later.length === 1 && !blank.length
@@ -577,7 +580,11 @@ function render() {
       .slice(0, -1)
       .map((_, j) => btn("archive:" + j, "第 " + (j + 1) + " 輪結果"))
       .join("") +
-    btn("backup", "備份投票紀錄") +
+    (!review && ["waiting", "stats", "done"].includes(p)
+      ? "<details><summary>更多選項</summary>" +
+        btn("backup", "備份投票紀錄") +
+        "</details>"
+      : "") +
     "</div>";
 }
 
@@ -668,10 +675,6 @@ app.onclick = async (e) => {
   if (["no", "later", "yes", "back"].includes(k)) return vote(k);
   if (queue.length) return msg("正在同步上一筆，請稍候。");
   if (k === "pin") pin = pin === null ? at : null;
-  if (k === "blank" || k === "defer")
-    at = r.pool.find((x) =>
-      k === "blank" ? !r.votes[s][x] : r.votes[s][x] === "later",
-    );
   if (k === "review") {
     review = true;
     at = r.trail[s].at(-1);
@@ -721,8 +724,11 @@ app.onclick = async (e) => {
 };
 app.onchange = (e) => {
   if (e.target.id === "scope") scope = e.target.value;
-  if (e.target.id === "jump" && e.target.value !== "")
+  if (e.target.id === "jump" && e.target.value !== "") {
     at = Number(e.target.value);
+    scope = "all";
+    $("finder").open = false;
+  }
   render();
 };
 document.onkeydown = (e) => {

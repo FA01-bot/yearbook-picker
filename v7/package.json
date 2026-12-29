@@ -1,0 +1,16 @@
+{
+  "name": "yearbook-picker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.mjs",
+    "dev": "wrangler dev --local",
+    "flow": "node flow.mjs",
+    "check": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0",
+    "jszip": "3.10.1",
+    "playwright": "1.66.1"
+  }
+}

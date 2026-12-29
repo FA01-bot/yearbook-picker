@@ -1,6 +1,6 @@
 # 拾頁 7 · 三人版型選圖室
 
-本版尚未公開。舊站 https://fa01-bot.github.io/yearbook-picker/ 對應提交 c1509de，本機標籤 pre-v7-c1509de。新舊投票資料互不影響。
+入口 https://fa01-bot.github.io/yearbook-picker/ 已導向 https://yearbook-picker-v7.yearbook-picker.workers.dev/ 。舊版對應提交 c1509de，本機標籤 pre-v7-c1509de。新舊投票資料互不影響。
 
 ## 架構與限制
 
@@ -14,7 +14,7 @@
 
 ## 操作與狀態
 
-1. 點 19、18、2。start → voting → later。未選優先，稍後不算完票。左右鍵或滑動淘汰／喜歡，上鍵稍後，下鍵取消上一票。點圖看原圖。個人選完即 waiting，可檢查改票。
+1. 點 19、18、2。start → voting → later。未選優先，稍後不算完票。左右鍵或滑動淘汰／喜歡，上鍵稍後，下鍵取消上一票。點圖看原圖。展開「找圖與改票」，先選分類再選檔名。切換分類不會改票，重新投票才會更新。個人選完即 waiting，可檢查改票。
 2. 三人都完票後自動進 stats。至少兩票是三票加剛好兩票。切換分類保留勾選，可清空後「加選本類」，也能逐張增減。若共同喜歡不足三張，從其他類別補選。勾選兩三張並排比較。19 決定下一輪或決選，封存後可查看，不可再改。
 3. final 每人選三張，確認前可替換。若第三名跨入選邊界同票，tie 只讓 19 從同票中補選。done 顯示共同結果和並列排名，可下載三份原圖和 CSV。
 4. 每 3 秒輪詢。每票先寫入本機佇列，依序取得伺服器確認。初選與進階篩選可在斷線時繼續投已快取的圖片，預載接下來最多五張。首次開啟、其他未載入圖片和原圖需要網路。離線重開需要瀏覽器支援 Service Worker 且先前已快取網頁。關閉後用同一瀏覽器點原號碼重試。確認同步前勿清除網站資料或換機。最後一票未確認時不會提前解鎖統計。
@@ -32,6 +32,6 @@
 
 ## 備份與回滾
 
-點「備份投票紀錄」下載 JSON，另行保存原圖和 names.json。還原前備份現況，管理者以 npx wrangler secret put RESTORE_SECRET 設定長隨機值。由管理端對同源 /api/restore 發出 POST，Origin 為正式站 origin，Content-Type 為 application/json，Authorization 為 Bearer 加空格及密鑰，本文為備份 JSON。按輪重播有效操作，還原會覆寫現況、增加 epoch，拒絕舊裝置過期操作。非空備份才可還原。完成後以 npx wrangler secret delete RESTORE_SECRET 關閉。勿將密鑰放入前端或公開檔案。
+在個人完票等待、共同統計或最終結果畫面展開「更多選項」，點「備份投票紀錄」下載 JSON，另行保存原圖和 names.json。還原前備份現況，管理者以 npx wrangler secret put RESTORE_SECRET 設定長隨機值。由管理端對同源 /api/restore 發出 POST，Origin 為正式站 origin，Content-Type 為 application/json，Authorization 為 Bearer 加空格及密鑰，本文為備份 JSON。按輪重播有效操作，還原會覆寫現況、增加 epoch，拒絕舊裝置過期操作。非空備份才可還原。完成後以 npx wrangler secret delete RESTORE_SECRET 關閉。勿將密鑰放入前端或公開檔案。
 程式回滾使用前一個 Worker 部署版本，資料另行還原。原站可用 Git revert 撤回入口變更，或從 c1509de 建立修復分支。保留舊站資料與原始圖片。
 

@@ -77,7 +77,7 @@ try {
   await click(a, "back");
   await a.waitForFunction(() => document.querySelector("progress").value === 0);
   await Promise.all([vote(a, 215), vote(b, 215, 1), vote(c, 214, 2)]);
-  await wait(a, "稍後 1");
+  await wait(a, "只剩這一張");
   await wait(b, "輪已完成");
   await click(a, "yes");
   await wait(a, "輪已完成");
